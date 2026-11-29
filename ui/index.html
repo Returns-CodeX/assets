@@ -22,7 +22,7 @@
         <span class="dot gold"></span>
         <span class="dot green"></span>
       </div>
-      <span class="console-title">CODEX-RETURNS // BOOT KERNEL v2.4</span>
+      <span class="console-title">CODEX-RETURNS // BOOT KERNEL v2.5</span>
       <span class="console-hint">CLICK TO SKIP</span>
     </div>
     <div class="console-body" id="console-lines"></div>
@@ -34,6 +34,18 @@
         <span id="boot-status-text">Initializing runtime...</span>
         <span id="boot-pct-text">0%</span>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Welcome <Name>! Full-Screen Transition Overlay -->
+<div id="welcome-overlay" class="welcome-overlay hidden" aria-live="polite">
+  <div class="welcome-stage">
+    <div class="welcome-kicker">IDENTITY VERIFIED</div>
+    <div class="welcome-headline" id="welcome-overlay-text">Welcome!</div>
+    <div class="welcome-sub">Preparing password prompt...</div>
+    <div class="welcome-bar-track">
+      <div class="welcome-bar-fill" id="welcome-bar-fill"></div>
     </div>
   </div>
 </div>
@@ -56,7 +68,7 @@
     </div>
 
     <div id="step-password" class="step-pane hidden">
-      <div class="hello-banner" id="hello-greeting">Hello!</div>
+      <div class="hello-banner" id="hello-greeting">Welcome!</div>
       <label class="field-label" for="input-password">Password</label>
       <input class="field-input" id="input-password" type="password" placeholder="Enter password" />
       <button type="button" class="btn-primary" id="btn-login">SIGN IN</button>
@@ -101,14 +113,13 @@
     </nav>
 
     <div class="session-controls">
-      <span class="user-chip" id="user-greeting">Hello User!</span>
+      <span class="user-chip" id="user-greeting">Welcome User!</span>
       <span class="role-badge" id="user-badge">MEMBER</span>
       <button type="button" class="btn-ghost" id="btn-logout">Sign Out</button>
     </div>
   </header>
 
   <main class="workspace">
-    <!-- Active Local Servers Bar -->
     <section class="ports-strip" aria-label="Active Local Game Servers">
       <div class="ports-title">
         <span class="live-dot"></span>
@@ -261,8 +272,8 @@
             </select>
           </div>
           <div class="field-group">
-            <label class="field-label" for="cfg-bg-density">Particle Density (20-120)</label>
-            <input class="field-input" id="cfg-bg-density" type="number" min="20" max="120" />
+            <label class="field-label" for="cfg-bg-density">Particle Density (40-180)</label>
+            <input class="field-input" id="cfg-bg-density" type="number" min="40" max="180" />
           </div>
           <div class="field-group">
             <label class="field-label">Game Boot Overlay</label>

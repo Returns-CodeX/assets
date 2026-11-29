@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ali's Productions Presents CODEX-RETURNS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="bg-grid"></div>
+
+<!-- Two-Step Login Screen (Fresh Every Session) -->
+<div id="view-login" class="center-screen">
+  <div class="auth-card">
+    <div class="auth-top">
+      <span>SYS.AUTH // LOCKED</span>
+      <span>NO SELF-SIGNUP</span>
+    </div>
+    <div class="presenter">Ali's Productions Presents</div>
+    <h1 class="brand-hero">CODEX-RETURNS</h1>
+    <p class="auth-sub" id="login-sync-status">Syncing assets from GitHub...</p>
+
+    <div id="step-name">
+      <label class="field-label" for="input-name">Registered Name</label>
+      <input class="field-input" id="input-name" type="text" autocomplete="off" placeholder="Enter your name" />
+      <button type="button" class="btn-primary" id="btn-next-name">CONTINUE</button>
+    </div>
+
+    <div id="step-password" class="hidden">
+      <div class="hello-banner" id="hello-greeting">Hello!</div>
+      <label class="field-label" for="input-password">Password</label>
+      <input class="field-input" id="input-password" type="password" placeholder="Enter password" />
+      <button type="button" class="btn-primary" id="btn-login">LOG IN</button>
+      <button type="button" class="btn-secondary" id="btn-back-name">CHANGE NAME</button>
+    </div>
+
+    <div class="auth-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- Maintenance Gate Screen -->
+<div id="view-maintenance" class="center-screen hidden">
+  <div class="auth-card">
+    <div class="auth-top">
+      <span>SYS.STATUS // HOLD</span>
+      <span>MAINTENANCE</span>
+    </div>
+    <div class="presenter">System Notice</div>
+    <h1 class="brand-hero">MAINTENANCE MODE</h1>
+    <p class="auth-sub" id="maint-message"></p>
+    <p class="maint-eta" id="maint-eta"></p>
+    <button type="button" class="btn-primary hidden" id="btn-bypass-maint">BYPASS AS ADMIN</button>
+    <button type="button" class="btn-secondary" id="btn-maint-logout">SIGN OUT</button>
+  </div>
+</div>
+
+<!-- Main Launcher Workspace -->
+<div id="view-app" class="app-shell hidden">
+  <header class="top-nav">
+    <div class="brand-block">
+      <span class="brand-presenter">Ali's Productions Presents</span>
+      <span class="brand-title">CODEX-RETURNS</span>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Workspace Tabs">
+      <button type="button" class="nav-tab active" data-tab="home">HOME</button>
+      <button type="button" class="nav-tab" data-tab="games">GAMES</button>
+      <button type="button" class="nav-tab" data-tab="library">LIBRARY</button>
+      <button type="button" class="nav-tab" data-tab="activity">ACTIVITY</button>
+      <button type="button" class="nav-tab" data-tab="stats">STATS</button>
+      <button type="button" class="nav-tab" data-tab="settings">SETTINGS</button>
+    </nav>
+
+    <div class="session-controls">
+      <span class="user-chip" id="user-greeting">Hello User!</span>
+      <span class="role-badge" id="user-badge">MEMBER</span>
+      <button type="button" class="btn-ghost" id="btn-logout">SIGN OUT</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="ports-strip" aria-label="Active Local Game Servers">
+      <div class="ports-title">
+        <span class="live-dot"></span>
+        <span>ACTIVE GAME PORTS</span>
+      </div>
+      <div class="ports-list" id="ports-bar">
+        <span class="muted">No active game servers.</span>
+      </div>
+      <button type="button" class="btn-ghost compact" id="btn-stop-all">STOP ALL</button>
+    </section>
+
+    <!-- HOME -->
+    <section id="tab-home" class="tab-view active">
+      <div class="announcement-banner hidden" id="announcement-box"></div>
+      <div class="quote-panel">
+        <div class="quote-lines" id="quote-text"></div>
+        <div class="quote-meta">
+          <span class="quote-author" id="quote-author"></span>
+          <button type="button" class="btn-ghost compact" id="btn-next-quote">NEXT QUOTE</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">FEATURED <span>PICKS</span></h2>
+          <div class="btn-group">
+            <button type="button" class="btn-ghost compact" id="btn-shuffle-featured">SHUFFLE</button>
+            <button type="button" class="btn-primary compact" id="btn-go-games">ALL GAMES</button>
+          </div>
+        </div>
+        <div class="cards-grid" id="featured-grid"></div>
+      </div>
+    </section>
+
+    <!-- GAMES -->
+    <section id="tab-games" class="tab-view hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">GAME <span>CATALOG</span></h2>
+          <div class="btn-group">
+            <button type="button" class="btn-ghost compact" id="btn-random-game">RANDOM</button>
+            <button type="button" class="btn-ghost compact" id="btn-refresh-games">REFRESH</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input class="field-input search-input" id="search-box" type="search" placeholder="Search by name, tag, or #number (press / to focus)..." />
+          <select class="field-select" id="sort-select" aria-label="Sort games">
+            <option value="number-asc">Sort: Catalog #</option>
+            <option value="name-asc">Sort: Name (A-Z)</option>
+            <option value="cached-first">Sort: Cached First</option>
+            <option value="most-played">Sort: Most Played</option>
+            <option value="most-time">Sort: Most Playtime</option>
+          </select>
+        </div>
+
+        <div class="launch-banner" id="launch-status">Select any game to stream or launch from cache.</div>
+        <div class="cards-grid" id="games-grid"></div>
+      </div>
+    </section>
+
+    <!-- LIBRARY -->
+    <section id="tab-library" class="tab-view hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">CACHED <span>LIBRARY</span></h2>
+          <div class="btn-group">
+            <span class="meta-pill" id="lib-summary">0 CACHED | 0 B</span>
+            <button type="button" class="btn-ghost compact" id="btn-clear-cache">CLEAR CACHE</button>
+          </div>
+        </div>
+        <div class="cards-grid" id="library-grid"></div>
+      </div>
+    </section>
+
+    <!-- ACTIVITY -->
+    <section id="tab-activity" class="tab-view hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">PLAY <span>ACTIVITY</span></h2>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>TIME</th>
+              <th>USER</th>
+              <th>GAME</th>
+              <th>PORT</th>
+              <th>PLAYTIME</th>
+              <th>SOURCE</th>
+            </tr>
+          </thead>
+          <tbody id="activity-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <section id="tab-stats" class="tab-view hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">SYSTEM &amp; <span>PLAYTIME STATS</span></h2>
+          <button type="button" class="btn-ghost compact" id="btn-refresh-stats">REFRESH</button>
+        </div>
+        <div class="stats-grid" id="stats-grid"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="tab-view hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">LAUNCHER <span>SETTINGS</span></h2>
+          <button type="button" class="btn-primary compact" id="btn-save-cfg">SAVE SETTINGS</button>
+        </div>
+
+        <div class="settings-grid">
+          <div class="field-group">
+            <label class="field-label" for="cfg-assets-repo">Assets Repo URL</label>
+            <input class="field-input" id="cfg-assets-repo" type="text" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="cfg-games-repo">Games Repo URL</label>
+            <input class="field-input" id="cfg-games-repo" type="text" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="cfg-workers">Download Workers (1-64)</label>
+            <input class="field-input" id="cfg-workers" type="number" min="1" max="64" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="cfg-bg-mode">Background Pointer Mode</label>
+            <select class="field-select" id="cfg-bg-mode">
+              <option value="repel">Repel &amp; Deflect</option>
+              <option value="attract">Swirl &amp; Orbit</option>
+              <option value="pulse">Wave &amp; Ripple</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="cfg-bg-density">Particle Density (20-160)</label>
+            <input class="field-input" id="cfg-bg-density" type="number" min="20" max="160" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">Game Boot Overlay</label>
+            <label class="check-row">
+              <input type="checkbox" id="cfg-boot-overlay" />
+              <span>Show CodeX-Returns boot screen on launched games</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

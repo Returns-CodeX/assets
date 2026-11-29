@@ -6,35 +6,60 @@
 <title>Ali's Productions Presents CODEX-RETURNS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 <canvas id="bg-canvas"></canvas>
-<div class="bg-grid"></div>
+<div class="ambient-glow"></div>
 
-<!-- Two-Step Login Screen (Fresh Every Session) -->
-<div id="view-login" class="center-screen">
+<!-- Startup Console Splash Screen -->
+<div id="boot-splash" class="boot-splash" title="Click to skip boot sequence">
+  <div class="console-window">
+    <div class="console-header">
+      <div class="console-dots">
+        <span class="dot red"></span>
+        <span class="dot gold"></span>
+        <span class="dot green"></span>
+      </div>
+      <span class="console-title">CODEX-RETURNS // BOOT KERNEL v2.4</span>
+      <span class="console-hint">CLICK TO SKIP</span>
+    </div>
+    <div class="console-body" id="console-lines"></div>
+    <div class="console-footer">
+      <div class="green-bar-track">
+        <div class="green-bar-fill" id="boot-bar-fill" style="width: 0%;"></div>
+      </div>
+      <div class="console-status-row">
+        <span id="boot-status-text">Initializing runtime...</span>
+        <span id="boot-pct-text">0%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Two-Step Login Screen -->
+<div id="view-login" class="center-screen view-stage hidden">
   <div class="auth-card">
     <div class="auth-top">
-      <span>SYS.AUTH // LOCKED</span>
-      <span>NO SELF-SIGNUP</span>
+      <span class="status-pill"><span class="pulse-dot"></span>SYS.AUTH // LOCKED</span>
+      <span class="muted-tag">INVITE ONLY</span>
     </div>
     <div class="presenter">Ali's Productions Presents</div>
     <h1 class="brand-hero">CODEX-RETURNS</h1>
     <p class="auth-sub" id="login-sync-status">Syncing assets from GitHub...</p>
 
-    <div id="step-name">
+    <div id="step-name" class="step-pane active-step">
       <label class="field-label" for="input-name">Registered Name</label>
-      <input class="field-input" id="input-name" type="text" autocomplete="off" placeholder="Enter your name" />
+      <input class="field-input" id="input-name" type="text" autocomplete="off" placeholder="Enter your registered name" />
       <button type="button" class="btn-primary" id="btn-next-name">CONTINUE</button>
     </div>
 
-    <div id="step-password" class="hidden">
+    <div id="step-password" class="step-pane hidden">
       <div class="hello-banner" id="hello-greeting">Hello!</div>
       <label class="field-label" for="input-password">Password</label>
       <input class="field-input" id="input-password" type="password" placeholder="Enter password" />
-      <button type="button" class="btn-primary" id="btn-login">LOG IN</button>
+      <button type="button" class="btn-primary" id="btn-login">SIGN IN</button>
       <button type="button" class="btn-secondary" id="btn-back-name">CHANGE NAME</button>
     </div>
 
@@ -43,14 +68,14 @@
 </div>
 
 <!-- Maintenance Gate Screen -->
-<div id="view-maintenance" class="center-screen hidden">
+<div id="view-maintenance" class="center-screen view-stage hidden">
   <div class="auth-card">
     <div class="auth-top">
-      <span>SYS.STATUS // HOLD</span>
-      <span>MAINTENANCE</span>
+      <span class="status-pill warn"><span class="pulse-dot gold"></span>SYS.STATUS // HOLD</span>
+      <span class="muted-tag">MAINTENANCE</span>
     </div>
     <div class="presenter">System Notice</div>
-    <h1 class="brand-hero">MAINTENANCE MODE</h1>
+    <h1 class="brand-hero">MAINTENANCE</h1>
     <p class="auth-sub" id="maint-message"></p>
     <p class="maint-eta" id="maint-eta"></p>
     <button type="button" class="btn-primary hidden" id="btn-bypass-maint">BYPASS AS ADMIN</button>
@@ -59,7 +84,7 @@
 </div>
 
 <!-- Main Launcher Workspace -->
-<div id="view-app" class="app-shell hidden">
+<div id="view-app" class="app-shell view-stage hidden">
   <header class="top-nav">
     <div class="brand-block">
       <span class="brand-presenter">Ali's Productions Presents</span>
@@ -67,50 +92,52 @@
     </div>
 
     <nav class="nav-tabs" aria-label="Workspace Tabs">
-      <button type="button" class="nav-tab active" data-tab="home">HOME</button>
-      <button type="button" class="nav-tab" data-tab="games">GAMES</button>
-      <button type="button" class="nav-tab" data-tab="library">LIBRARY</button>
-      <button type="button" class="nav-tab" data-tab="activity">ACTIVITY</button>
-      <button type="button" class="nav-tab" data-tab="stats">STATS</button>
-      <button type="button" class="nav-tab" data-tab="settings">SETTINGS</button>
+      <button type="button" class="nav-tab active" data-tab="home">Home</button>
+      <button type="button" class="nav-tab" data-tab="games">Games</button>
+      <button type="button" class="nav-tab" data-tab="library">Library</button>
+      <button type="button" class="nav-tab" data-tab="activity">Activity</button>
+      <button type="button" class="nav-tab" data-tab="stats">Stats</button>
+      <button type="button" class="nav-tab" data-tab="settings">Settings</button>
     </nav>
 
     <div class="session-controls">
       <span class="user-chip" id="user-greeting">Hello User!</span>
       <span class="role-badge" id="user-badge">MEMBER</span>
-      <button type="button" class="btn-ghost" id="btn-logout">SIGN OUT</button>
+      <button type="button" class="btn-ghost" id="btn-logout">Sign Out</button>
     </div>
   </header>
 
   <main class="workspace">
+    <!-- Active Local Servers Bar -->
     <section class="ports-strip" aria-label="Active Local Game Servers">
       <div class="ports-title">
         <span class="live-dot"></span>
-        <span>ACTIVE GAME PORTS</span>
+        <span>ACTIVE PORTS</span>
       </div>
       <div class="ports-list" id="ports-bar">
         <span class="muted">No active game servers.</span>
       </div>
-      <button type="button" class="btn-ghost compact" id="btn-stop-all">STOP ALL</button>
+      <button type="button" class="btn-ghost compact" id="btn-stop-all">Stop All</button>
     </section>
 
     <!-- HOME -->
     <section id="tab-home" class="tab-view active">
       <div class="announcement-banner hidden" id="announcement-box"></div>
+
       <div class="quote-panel">
         <div class="quote-lines" id="quote-text"></div>
         <div class="quote-meta">
           <span class="quote-author" id="quote-author"></span>
-          <button type="button" class="btn-ghost compact" id="btn-next-quote">NEXT QUOTE</button>
+          <button type="button" class="btn-ghost compact" id="btn-next-quote">Next Quote</button>
         </div>
       </div>
 
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">FEATURED <span>PICKS</span></h2>
+          <h2 class="panel-title">Featured <span>Picks</span></h2>
           <div class="btn-group">
-            <button type="button" class="btn-ghost compact" id="btn-shuffle-featured">SHUFFLE</button>
-            <button type="button" class="btn-primary compact" id="btn-go-games">ALL GAMES</button>
+            <button type="button" class="btn-ghost compact" id="btn-shuffle-featured">Shuffle</button>
+            <button type="button" class="btn-primary compact" id="btn-go-games">Browse All</button>
           </div>
         </div>
         <div class="cards-grid" id="featured-grid"></div>
@@ -121,15 +148,15 @@
     <section id="tab-games" class="tab-view hidden">
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">GAME <span>CATALOG</span></h2>
+          <h2 class="panel-title">Game <span>Catalog</span></h2>
           <div class="btn-group">
-            <button type="button" class="btn-ghost compact" id="btn-random-game">RANDOM</button>
-            <button type="button" class="btn-ghost compact" id="btn-refresh-games">REFRESH</button>
+            <button type="button" class="btn-ghost compact" id="btn-random-game">Random Pick</button>
+            <button type="button" class="btn-ghost compact" id="btn-refresh-games">Sync Catalog</button>
           </div>
         </div>
 
         <div class="toolbar">
-          <input class="field-input search-input" id="search-box" type="search" placeholder="Search by name, tag, or #number (press / to focus)..." />
+          <input class="field-input search-input" id="search-box" type="search" placeholder="Search by title, tag, or #number (press / to focus)..." />
           <select class="field-select" id="sort-select" aria-label="Sort games">
             <option value="number-asc">Sort: Catalog #</option>
             <option value="name-asc">Sort: Name (A-Z)</option>
@@ -139,7 +166,18 @@
           </select>
         </div>
 
-        <div class="launch-banner" id="launch-status">Select any game to stream or launch from cache.</div>
+        <!-- Green Game Launch & Download Telemetry Bar -->
+        <div class="launch-telemetry" id="launch-telemetry">
+          <div class="telemetry-top">
+            <span class="telemetry-stage" id="launch-stage">Ready — select any game to verify cache or stream.</span>
+            <span class="telemetry-metrics" id="launch-metrics">0%</span>
+          </div>
+          <div class="green-bar-track">
+            <div class="green-bar-fill" id="launch-progress-fill" style="width: 0%;"></div>
+          </div>
+          <div class="telemetry-sub" id="launch-file-info">Idle · Local cache verified</div>
+        </div>
+
         <div class="cards-grid" id="games-grid"></div>
       </div>
     </section>
@@ -148,10 +186,10 @@
     <section id="tab-library" class="tab-view hidden">
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">CACHED <span>LIBRARY</span></h2>
+          <h2 class="panel-title">Cached <span>Library</span></h2>
           <div class="btn-group">
             <span class="meta-pill" id="lib-summary">0 CACHED | 0 B</span>
-            <button type="button" class="btn-ghost compact" id="btn-clear-cache">CLEAR CACHE</button>
+            <button type="button" class="btn-ghost compact" id="btn-clear-cache">Clear Cache</button>
           </div>
         </div>
         <div class="cards-grid" id="library-grid"></div>
@@ -162,21 +200,23 @@
     <section id="tab-activity" class="tab-view hidden">
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">PLAY <span>ACTIVITY</span></h2>
+          <h2 class="panel-title">Play <span>Activity</span></h2>
         </div>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>TIME</th>
-              <th>USER</th>
-              <th>GAME</th>
-              <th>PORT</th>
-              <th>PLAYTIME</th>
-              <th>SOURCE</th>
-            </tr>
-          </thead>
-          <tbody id="activity-body"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>User</th>
+                <th>Game</th>
+                <th>Port</th>
+                <th>Playtime</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody id="activity-body"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -184,8 +224,8 @@
     <section id="tab-stats" class="tab-view hidden">
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">SYSTEM &amp; <span>PLAYTIME STATS</span></h2>
-          <button type="button" class="btn-ghost compact" id="btn-refresh-stats">REFRESH</button>
+          <h2 class="panel-title">System &amp; <span>Playtime Stats</span></h2>
+          <button type="button" class="btn-ghost compact" id="btn-refresh-stats">Refresh</button>
         </div>
         <div class="stats-grid" id="stats-grid"></div>
       </div>
@@ -195,8 +235,8 @@
     <section id="tab-settings" class="tab-view hidden">
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">LAUNCHER <span>SETTINGS</span></h2>
-          <button type="button" class="btn-primary compact" id="btn-save-cfg">SAVE SETTINGS</button>
+          <h2 class="panel-title">Launcher <span>Settings</span></h2>
+          <button type="button" class="btn-primary compact" id="btn-save-cfg">Save Settings</button>
         </div>
 
         <div class="settings-grid">
@@ -221,8 +261,8 @@
             </select>
           </div>
           <div class="field-group">
-            <label class="field-label" for="cfg-bg-density">Particle Density (20-160)</label>
-            <input class="field-input" id="cfg-bg-density" type="number" min="20" max="160" />
+            <label class="field-label" for="cfg-bg-density">Particle Density (20-120)</label>
+            <input class="field-input" id="cfg-bg-density" type="number" min="20" max="120" />
           </div>
           <div class="field-group">
             <label class="field-label">Game Boot Overlay</label>

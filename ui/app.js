@@ -2,20 +2,20 @@ const bgCanvas = (function initBg() {
   const canvas = document.getElementById("bg-canvas");
   if (!canvas) return { setMode: () => {}, setDensity: () => {}, pulse: () => {} };
   const ctx = canvas.getContext("2d");
-  let w = 0, h = 0, mode = "repel", targetCount = 84, pulseBoost = 0;
+  let w = 0, h = 0, mode = "repel", targetCount = 54, pulseBoost = 0;
   const pointer = { x: -9999, y: -9999, active: false };
   const pts = [];
 
   function spawn() {
     const a = Math.random() * Math.PI * 2;
-    const s = 0.35 + Math.random() * 0.8;
+    const s = 0.22 + Math.random() * 0.45;
     return {
       x: Math.random() * w,
       y: Math.random() * h,
       vx: Math.cos(a) * s,
       vy: Math.sin(a) * s,
-      r: 1.4 + Math.random() * 2,
-      gold: Math.random() < 0.2
+      r: 1.2 + Math.random() * 1.5,
+      accent: Math.random() < 0.25 ? "gold" : "crimson"
     };
   }
 
@@ -28,7 +28,7 @@ const bgCanvas = (function initBg() {
   }
 
   function setDensity(n) {
-    targetCount = Math.max(20, Math.min(160, parseInt(n, 10) || 84));
+    targetCount = Math.max(20, Math.min(120, parseInt(n, 10) || 54));
     while (pts.length < targetCount) pts.push(spawn());
     while (pts.length > targetCount) pts.pop();
   }
@@ -39,13 +39,13 @@ const bgCanvas = (function initBg() {
     pointer.y = e.clientY;
     pointer.active = true;
   });
-  window.addEventListener("mousedown", () => { pulseBoost = Math.min(1.5, pulseBoost + 0.6); });
+  window.addEventListener("mousedown", () => { pulseBoost = Math.min(1.2, pulseBoost + 0.5); });
   window.addEventListener("mouseleave", () => { pointer.active = false; });
 
   function frame(now) {
     const t = (now || 0) * 0.001;
     ctx.clearRect(0, 0, w, h);
-    pulseBoost *= 0.95;
+    pulseBoost *= 0.94;
 
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
@@ -53,13 +53,13 @@ const bgCanvas = (function initBg() {
         const dx = pointer.x - p.x;
         const dy = pointer.y - p.y;
         const d = Math.hypot(dx, dy);
-        if (d < 170 && d > 1) {
-          const f = (1 - d / 170) * 0.14;
+        if (d < 160 && d > 1) {
+          const f = (1 - d / 160) * 0.09;
           if (mode === "attract") {
             p.vx += (dx / d) * f;
             p.vy += (dy / d) * f;
           } else if (mode === "pulse") {
-            const wave = Math.sin(d * 0.04 - t * 5) * f;
+            const wave = Math.sin(d * 0.04 - t * 4) * f;
             p.vx += (dx / d) * wave;
             p.vy += (dy / d) * wave;
           } else {
@@ -68,26 +68,24 @@ const bgCanvas = (function initBg() {
           }
         }
       }
-      p.vx *= 0.985;
-      p.vy *= 0.985;
+      p.vx *= 0.988;
+      p.vy *= 0.988;
       p.x = (p.x + p.vx + w) % w;
       p.y = (p.y + p.vy + h) % h;
 
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r + pulseBoost * 0.4, 0, Math.PI * 2);
-      ctx.fillStyle = p.gold ? "rgba(212,175,55,0.75)" : "rgba(255,0,34,0.68)";
+      ctx.arc(p.x, p.y, p.r + pulseBoost * 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = p.accent === "gold" ? "rgba(234,179,8,0.45)" : "rgba(225,29,72,0.42)";
       ctx.fill();
 
       for (let j = i + 1; j < pts.length; j++) {
         const q = pts[j];
         const dist = Math.hypot(p.x - q.x, p.y - q.y);
-        if (dist < 118) {
+        if (dist < 115) {
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(q.x, q.y);
-          ctx.strokeStyle = (p.gold || q.gold)
-            ? `rgba(212,175,55,${(1 - dist / 118) * 0.15})`
-            : `rgba(255,0,34,${(1 - dist / 118) * 0.16})`;
+          ctx.strokeStyle = `rgba(255,255,255,${(1 - dist / 115) * 0.06})`;
           ctx.lineWidth = 1;
           ctx.stroke();
         }
@@ -101,7 +99,7 @@ const bgCanvas = (function initBg() {
   return {
     setMode(m) { if (["repel", "attract", "pulse"].includes(m)) mode = m; },
     setDensity,
-    pulse() { pulseBoost = Math.min(1.5, pulseBoost + 0.6); }
+    pulse() { pulseBoost = Math.min(1.2, pulseBoost + 0.5); }
   };
 })();
 
@@ -109,6 +107,7 @@ let allGames = [];
 let featuredGames = [];
 let verifiedName = "";
 let toastTimer = null;
+let bootDismissed = false;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({
@@ -123,15 +122,73 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
 }
 
+/* ==========================================================================
+   STARTUP CONSOLE SPLASH SEQUENCE
+   ========================================================================== */
+function finishBootSplash() {
+  if (bootDismissed) return;
+  bootDismissed = true;
+  const splash = $("boot-splash");
+  splash.classList.add("fade-out");
+  setTimeout(() => {
+    splash.classList.add("hidden");
+    if (!$("view-login").classList.contains("hidden")) {
+      $("input-name").focus();
+    }
+  }, 440);
+}
+
+function runBootSplash() {
+  const linesEl = $("console-lines");
+  const fillEl = $("boot-bar-fill");
+  const statusEl = $("boot-status-text");
+  const pctEl = $("boot-pct-text");
+
+  const sequence = [
+    { delay: 90, pct: 22, status: "Mounting local cache...", html: '<span class="ok">[  OK  ]</span> Mounted .cache/assets &amp; .cache/games directories' },
+    { delay: 260, pct: 48, status: "Loading crypto engine...", html: '<span class="ok">[  OK  ]</span> Initialized PBKDF2-HMAC-SHA256 session verifier' },
+    { delay: 440, pct: 74, status: "Binding local loopback...", html: '<span class="ok">[  OK  ]</span> Loopback HTTP server pool ready on 127.0.0.1' },
+    { delay: 620, pct: 92, status: "Syncing GitHub assets...", html: '<span class="ok">[  OK  ]</span> Remote asset tree scanner online' },
+    { delay: 800, pct: 100, status: "Ready", html: '<span class="gold">[READY ]</span> Ali\'s Productions Presents CODEX-RETURNS' }
+  ];
+
+  $("boot-splash").addEventListener("click", finishBootSplash, { once: true });
+
+  sequence.forEach(step => {
+    setTimeout(() => {
+      if (bootDismissed) return;
+      const row = document.createElement("div");
+      row.className = "console-line";
+      row.innerHTML = step.html;
+      linesEl.appendChild(row);
+      fillEl.style.width = `${step.pct}%`;
+      statusEl.textContent = step.status;
+      pctEl.textContent = `${step.pct}%`;
+    }, step.delay);
+  });
+
+  setTimeout(finishBootSplash, 1350);
+}
+
+/* ==========================================================================
+   SMOOTH VIEW & TAB NAVIGATION
+   ========================================================================== */
 function showView(name) {
-  $("view-login").classList.toggle("hidden", name !== "login");
-  $("view-maintenance").classList.toggle("hidden", name !== "maintenance");
-  $("view-app").classList.toggle("hidden", name !== "app");
+  ["login", "maintenance", "app"].forEach(v => {
+    const el = $("view-" + v);
+    if (v === name) {
+      el.classList.remove("hidden");
+    } else {
+      el.classList.add("hidden");
+    }
+  });
 }
 
 function switchTab(tab) {
   document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-  document.querySelectorAll(".tab-view").forEach(v => v.classList.toggle("hidden", v.id !== "tab-" + tab));
+  document.querySelectorAll(".tab-view").forEach(v => {
+    v.classList.toggle("hidden", v.id !== "tab-" + tab);
+  });
   bgCanvas.pulse();
   if (tab === "home") renderFeatured();
   if (tab === "games") renderGames();
@@ -154,7 +211,9 @@ window.addEventListener("keydown", e => {
   }
 });
 
-// Two-step login flow
+/* ==========================================================================
+   TWO-STEP LOGIN & SESSION FLOW
+   ========================================================================== */
 $("btn-next-name").addEventListener("click", async () => {
   $("login-error").textContent = "";
   const rawName = $("input-name").value.trim();
@@ -232,6 +291,9 @@ async function signOut() {
 $("btn-logout").addEventListener("click", signOut);
 $("btn-maint-logout").addEventListener("click", signOut);
 
+/* ==========================================================================
+   PORTS, QUOTES, FEATURED & CATALOG
+   ========================================================================== */
 function renderPorts(servers) {
   const bar = $("ports-bar");
   if (!servers || !servers.length) {
@@ -278,13 +340,13 @@ function renderFeatured() {
     <div class="game-card">
       <div>
         <div class="card-top">
-          <span class="game-num">FEATURED #${g.number}</span>
+          <span class="game-num">#${String(g.number).padStart(2, "0")}</span>
           ${g.cached ? '<span class="cached-tag">CACHED</span>' : ""}
         </div>
-        <div class="game-title" style="margin-top:0.3rem;">${esc(g.title || g.name)}</div>
+        <div class="game-title" style="margin-top:0.35rem;">${esc(g.title || g.name)}</div>
         <div class="muted" style="margin-top:0.2rem;">${g.plays || 0} plays · ${esc(g.playtime_label || "0s")}</div>
       </div>
-      <button type="button" class="btn-primary compact" style="width:100%;" onclick="openGame(${g.number})">PLAY</button>
+      <button type="button" class="btn-primary compact" style="width:100%;" onclick="openGame(${g.number})">Launch</button>
     </div>
   `).join("");
 }
@@ -325,14 +387,14 @@ function renderGames() {
       <div class="game-card">
         <div>
           <div class="card-top">
-            <span class="game-num">GAME #${g.number}</span>
+            <span class="game-num">#${String(g.number).padStart(2, "0")}</span>
             ${g.cached ? '<span class="cached-tag">CACHED</span>' : ""}
           </div>
-          <div class="game-title" style="margin-top:0.3rem;">${esc(g.title || g.name)}</div>
+          <div class="game-title" style="margin-top:0.35rem;">${esc(g.title || g.name)}</div>
           <div class="muted" style="margin-top:0.2rem;">${g.plays || 0} plays · ${esc(g.playtime_label || "0s")}</div>
-          ${tagsHtml ? `<div class="tags-row" style="margin-top:0.45rem;">${tagsHtml}</div>` : ""}
+          ${tagsHtml ? `<div class="tags-row" style="margin-top:0.5rem;">${tagsHtml}</div>` : ""}
         </div>
-        <button type="button" class="btn-primary compact" style="width:100%;" onclick="openGame(${g.number})">PLAY</button>
+        <button type="button" class="btn-primary compact" style="width:100%;" onclick="openGame(${g.number})">Launch</button>
       </div>
     `;
   }).join("") || '<p class="muted">No matching games found.</p>';
@@ -341,39 +403,77 @@ function renderGames() {
 $("search-box").addEventListener("input", renderGames);
 $("sort-select").addEventListener("change", renderGames);
 
+/* ==========================================================================
+   GREEN GAME PROGRESS BAR WITH REAL STATS
+   ========================================================================== */
+function setTelemetryBar(percent, stageText, metricsText, fileText) {
+  const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
+  $("launch-progress-fill").style.width = `${clamped}%`;
+  if (stageText != null) $("launch-stage").textContent = stageText;
+  if (metricsText != null) $("launch-metrics").textContent = metricsText;
+  if (fileText != null) $("launch-file-info").textContent = fileText;
+}
+
 window.updateLaunchProgress = function(p) {
   if (!p) return;
-  const pct = typeof p.percent === "number" ? ` (${p.percent}%)` : "";
-  const file = p.current_file ? ` — ${p.current_file}` : "";
-  $("launch-status").textContent = `${p.stage || "Working..."}${pct}${file}`;
+  const pct = typeof p.percent === "number" ? Math.round(p.percent) : 0;
+  const gameTag = p.game_name ? `[#${p.game_number} ${p.game_name}] ` : "";
+  const stage = `${gameTag}${p.stage || "Syncing game files..."}`;
+  const fileInfo = p.current_file ? `Active file: ${p.current_file}` : "Verifying SHA-256 manifest...";
+  setTelemetryBar(pct, stage, `${pct}%`, fileInfo);
 };
 
 async function openGame(num) {
   switchTab("games");
-  $("launch-status").textContent = `Launching game #${num}...`;
+  const target = allGames.find(g => Number(g.number) === Number(num));
+  const fileCount = target?.files?.length || 0;
+  const totalBytes = (target?.files || []).reduce((acc, f) => acc + (Number(f.size) || 0), 0);
+  const sizeLabel = totalBytes > 0 ? `${(totalBytes / (1024 * 1024)).toFixed(2)} MB` : "streaming";
+
+  setTelemetryBar(
+    8,
+    `Preparing #${num} ${target?.title || target?.name || ""}...`,
+    "8%",
+    `Inspecting ${fileCount} file(s) · Package size: ${sizeLabel}`
+  );
+
   const res = await window.pywebview.api.launch_game_by_number(num, false);
   renderPorts(res?.servers || []);
   if (!res || !res.ok) {
-    $("launch-status").textContent = `Error: ${res?.error || "Unable to launch game."}`;
+    setTelemetryBar(0, `Error: ${res?.error || "Unable to launch game."}`, "ERR", "Launch aborted");
     return;
   }
-  $("launch-status").textContent = `Running #${res.number} ${res.name} at ${res.url}`;
+
+  setTelemetryBar(
+    100,
+    `Running #${res.number} ${res.name} on 127.0.0.1:${res.port}`,
+    "100% READY",
+    `${fileCount} file(s) verified · ${sizeLabel} · URL ${res.url}`
+  );
   toast(`Launched #${res.number} ${res.name}`);
   await refreshGames(false);
 }
 
 async function refreshGames(force) {
-  $("launch-status").textContent = force ? "Syncing game catalog from GitHub..." : "Loading catalog...";
+  if (force) {
+    setTelemetryBar(25, "Syncing catalog tree from GitHub...", "SYNC", "Fetching repository file index...");
+  }
   const res = await window.pywebview.api.get_games_list(Boolean(force));
   renderPorts(res?.servers || []);
   if (res && res.ok) {
     allGames = res.games || [];
     if (!featuredGames.length || force) featuredGames = pickFeatured(allGames);
-    $("launch-status").textContent = `${allGames.length} games ready.`;
+    const cachedCount = allGames.filter(g => g.cached).length;
+    setTelemetryBar(
+      100,
+      `Catalog ready — ${allGames.length} games available (${cachedCount} cached locally).`,
+      `${cachedCount}/${allGames.length} CACHED`,
+      "Select any game below to verify cache or stream"
+    );
     renderFeatured();
     renderGames();
   } else {
-    $("launch-status").textContent = res?.error || "Could not load games.";
+    setTelemetryBar(0, res?.error || "Could not load games.", "OFFLINE", "Check network or repository URL");
   }
 }
 
@@ -384,6 +484,9 @@ $("btn-random-game").addEventListener("click", () => {
   openGame(pick.number);
 });
 
+/* ==========================================================================
+   LIBRARY, ACTIVITY, STATS & SETTINGS
+   ========================================================================== */
 async function loadLibrary() {
   const res = await window.pywebview.api.get_library_details();
   const items = res?.items || [];
@@ -394,7 +497,7 @@ async function loadLibrary() {
         <div class="game-title">${esc(it.name)}</div>
         <div class="muted" style="margin-top:0.25rem;">${esc(it.size_label)} · ${it.file_count} files</div>
       </div>
-      <button type="button" class="btn-ghost compact" onclick="removeCached('${esc(it.name)}')">REMOVE</button>
+      <button type="button" class="btn-ghost compact" onclick="removeCached('${esc(it.name)}')">Remove</button>
     </div>
   `).join("") || '<p class="muted">No cached games on disk.</p>';
 }
@@ -431,10 +534,10 @@ async function loadActivity() {
 async function loadStats() {
   const s = await window.pywebview.api.get_system_telemetry();
   const cards = [
-    ["CPU LOAD", s.cpu_percent != null ? `${s.cpu_percent}%` : "N/A", `Cores: ${s.cpu_cores}`],
-    ["MEMORY", s.ram_percent != null ? `${s.ram_percent}%` : "N/A", `${s.ram_used} / ${s.ram_total}`],
-    ["TOTAL PLAYTIME", s.total_playtime_label || "0s", `Launches: ${s.total_launches || 0}`],
-    ["LOCAL CACHE", s.cache_size || "0 B", `${s.cached_games || 0} games · Uptime ${s.uptime}`]
+    ["CPU Load", s.cpu_percent != null ? `${s.cpu_percent}%` : "N/A", `Cores: ${s.cpu_cores}`],
+    ["Memory", s.ram_percent != null ? `${s.ram_percent}%` : "N/A", `${s.ram_used} / ${s.ram_total}`],
+    ["Total Playtime", s.total_playtime_label || "0s", `Launches: ${s.total_launches || 0}`],
+    ["Local Cache", s.cache_size || "0 B", `${s.cached_games || 0} games · Uptime ${s.uptime}`]
   ];
   $("stats-grid").innerHTML = cards.map(([k, v, sub]) => `
     <div class="stat-card">
@@ -449,7 +552,7 @@ $("btn-refresh-stats").addEventListener("click", loadStats);
 
 $("btn-save-cfg").addEventListener("click", async () => {
   const mode = $("cfg-bg-mode").value;
-  const density = parseInt($("cfg-bg-density").value, 10) || 84;
+  const density = parseInt($("cfg-bg-density").value, 10) || 54;
   bgCanvas.setMode(mode);
   bgCanvas.setDensity(density);
 
@@ -468,6 +571,13 @@ $("btn-save-cfg").addEventListener("click", async () => {
   }
 });
 
+/* ==========================================================================
+   INITIALIZATION
+   ========================================================================== */
+window.addEventListener("DOMContentLoaded", () => {
+  runBootSplash();
+});
+
 window.addEventListener("pywebviewready", async () => {
   showView("login");
   const boot = await window.pywebview.api.bootstrap_client();
@@ -484,5 +594,7 @@ window.addEventListener("pywebviewready", async () => {
   }
   renderPorts(boot?.servers || []);
   $("login-sync-status").textContent = boot?.sync_message || "Ready to sign in.";
-  $("input-name").focus();
+  if (bootDismissed) {
+    $("input-name").focus();
+  }
 });

@@ -1,0 +1,9 @@
+{
+  "maintenance": {
+    "enabled": false,
+    "message": "CodeX-Returns servers and catalog are undergoing scheduled maintenance.",
+    "eta": "Back shortly",
+    "allow_admin_bypass": true
+  },
+  "announcement": "Welcome to CodeX-Returns — fresh sign-in required every session."
+}

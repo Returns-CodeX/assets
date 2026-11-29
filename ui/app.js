@@ -2,20 +2,22 @@ const bgCanvas = (function initBg() {
   const canvas = document.getElementById("bg-canvas");
   if (!canvas) return { setMode: () => {}, setDensity: () => {}, pulse: () => {} };
   const ctx = canvas.getContext("2d");
-  let w = 0, h = 0, mode = "repel", targetCount = 54, pulseBoost = 0;
-  const pointer = { x: -9999, y: -9999, active: false };
+  let w = 0, h = 0, mode = "repel", targetCount = 115, pulseBoost = 0;
+  const pointer = { x: -9999, y: -9999, vx: 0, vy: 0, active: false };
+  const ripples = [];
   const pts = [];
 
-  function spawn() {
+  function spawn(nearX, nearY) {
     const a = Math.random() * Math.PI * 2;
-    const s = 0.22 + Math.random() * 0.45;
+    const s = 0.45 + Math.random() * 1.1;
+    const hasPos = typeof nearX === "number" && typeof nearY === "number";
     return {
-      x: Math.random() * w,
-      y: Math.random() * h,
+      x: hasPos ? nearX + (Math.random() - 0.5) * 36 : Math.random() * w,
+      y: hasPos ? nearY + (Math.random() - 0.5) * 36 : Math.random() * h,
       vx: Math.cos(a) * s,
       vy: Math.sin(a) * s,
-      r: 1.2 + Math.random() * 1.5,
-      accent: Math.random() < 0.25 ? "gold" : "crimson"
+      r: 1.5 + Math.random() * 2.4,
+      accent: Math.random() < 0.28 ? "gold" : (Math.random() < 0.82 ? "crimson" : "emerald")
     };
   }
 
@@ -28,24 +30,56 @@ const bgCanvas = (function initBg() {
   }
 
   function setDensity(n) {
-    targetCount = Math.max(20, Math.min(120, parseInt(n, 10) || 54));
+    targetCount = Math.max(40, Math.min(180, parseInt(n, 10) || 115));
     while (pts.length < targetCount) pts.push(spawn());
     while (pts.length > targetCount) pts.pop();
   }
 
   window.addEventListener("resize", resize);
   window.addEventListener("mousemove", e => {
+    pointer.vx = (e.clientX - pointer.x) * 0.35;
+    pointer.vy = (e.clientY - pointer.y) * 0.35;
     pointer.x = e.clientX;
     pointer.y = e.clientY;
     pointer.active = true;
   });
-  window.addEventListener("mousedown", () => { pulseBoost = Math.min(1.2, pulseBoost + 0.5); });
+  window.addEventListener("mousedown", e => {
+    pulseBoost = Math.min(2.2, pulseBoost + 0.9);
+    ripples.push({ x: e.clientX, y: e.clientY, r: 8, alpha: 0.65 });
+  });
   window.addEventListener("mouseleave", () => { pointer.active = false; });
 
   function frame(now) {
     const t = (now || 0) * 0.001;
     ctx.clearRect(0, 0, w, h);
     pulseBoost *= 0.94;
+    pointer.vx *= 0.85;
+    pointer.vy *= 0.85;
+
+    // Cursor wake aura
+    if (pointer.active) {
+      const grad = ctx.createRadialGradient(pointer.x, pointer.y, 4, pointer.x, pointer.y, 195);
+      grad.addColorStop(0, "rgba(225, 29, 72, 0.16)");
+      grad.addColorStop(0.55, "rgba(234, 179, 8, 0.06)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(pointer.x, pointer.y, 195, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Expanding click shockwaves
+    for (let k = ripples.length - 1; k >= 0; k--) {
+      const rp = ripples[k];
+      rp.r += 5.5;
+      rp.alpha *= 0.94;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(234, 179, 8, ${rp.alpha * 0.45})`;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      if (rp.alpha < 0.02) ripples.splice(k, 1);
+    }
 
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
@@ -53,40 +87,61 @@ const bgCanvas = (function initBg() {
         const dx = pointer.x - p.x;
         const dy = pointer.y - p.y;
         const d = Math.hypot(dx, dy);
-        if (d < 160 && d > 1) {
-          const f = (1 - d / 160) * 0.09;
+        const radius = 225;
+        if (d < radius && d > 1) {
+          const strength = Math.pow(1 - d / radius, 1.35) * 0.34;
+          const nx = dx / d;
+          const ny = dy / d;
           if (mode === "attract") {
-            p.vx += (dx / d) * f;
-            p.vy += (dy / d) * f;
+            p.vx += nx * strength - ny * strength * 0.45 + pointer.vx * 0.02;
+            p.vy += ny * strength + nx * strength * 0.45 + pointer.vy * 0.02;
           } else if (mode === "pulse") {
-            const wave = Math.sin(d * 0.04 - t * 4) * f;
-            p.vx += (dx / d) * wave;
-            p.vy += (dy / d) * wave;
+            const wave = Math.sin(d * 0.045 - t * 6.5) * strength * 1.4;
+            p.vx += nx * wave + pointer.vx * 0.025;
+            p.vy += ny * wave + pointer.vy * 0.025;
           } else {
-            p.vx -= (dx / d) * f;
-            p.vy -= (dy / d) * f;
+            p.vx -= nx * strength * 1.35 - pointer.vx * 0.03;
+            p.vy -= ny * strength * 1.35 - pointer.vy * 0.03;
           }
         }
       }
-      p.vx *= 0.988;
-      p.vy *= 0.988;
+
+      // Ripple push
+      for (let k = 0; k < ripples.length; k++) {
+        const rp = ripples[k];
+        const rx = p.x - rp.x;
+        const ry = p.y - rp.y;
+        const rd = Math.hypot(rx, ry);
+        if (rd > 1 && Math.abs(rd - rp.r) < 36) {
+          p.vx += (rx / rd) * 0.45 * rp.alpha;
+          p.vy += (ry / rd) * 0.45 * rp.alpha;
+        }
+      }
+
+      p.vx *= 0.982;
+      p.vy *= 0.982;
       p.x = (p.x + p.vx + w) % w;
       p.y = (p.y + p.vy + h) % h;
 
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r + pulseBoost * 0.3, 0, Math.PI * 2);
-      ctx.fillStyle = p.accent === "gold" ? "rgba(234,179,8,0.45)" : "rgba(225,29,72,0.42)";
+      ctx.arc(p.x, p.y, p.r + pulseBoost * 0.45, 0, Math.PI * 2);
+      ctx.fillStyle = p.accent === "gold"
+        ? "rgba(234, 179, 8, 0.72)"
+        : (p.accent === "emerald" ? "rgba(52, 211, 153, 0.58)" : "rgba(244, 63, 94, 0.68)");
       ctx.fill();
 
       for (let j = i + 1; j < pts.length; j++) {
         const q = pts[j];
         const dist = Math.hypot(p.x - q.x, p.y - q.y);
-        if (dist < 115) {
+        if (dist < 135) {
+          const factor = 1 - dist / 135;
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(q.x, q.y);
-          ctx.strokeStyle = `rgba(255,255,255,${(1 - dist / 115) * 0.06})`;
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = (p.accent === "gold" || q.accent === "gold")
+            ? `rgba(234, 179, 8, ${factor * 0.18})`
+            : `rgba(244, 63, 94, ${factor * 0.16})`;
+          ctx.lineWidth = 1.1;
           ctx.stroke();
         }
       }
@@ -99,7 +154,7 @@ const bgCanvas = (function initBg() {
   return {
     setMode(m) { if (["repel", "attract", "pulse"].includes(m)) mode = m; },
     setDensity,
-    pulse() { pulseBoost = Math.min(1.2, pulseBoost + 0.5); }
+    pulse() { pulseBoost = Math.min(2.2, pulseBoost + 0.9); }
   };
 })();
 
@@ -108,6 +163,7 @@ let featuredGames = [];
 let verifiedName = "";
 let toastTimer = null;
 let bootDismissed = false;
+let welcomingName = false;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({
@@ -171,6 +227,49 @@ function runBootSplash() {
 }
 
 /* ==========================================================================
+   WELCOME <NAME>! TRANSITION INTO PASSWORD STEP
+   ========================================================================== */
+function playWelcomeNameTransition(name) {
+  return new Promise(resolve => {
+    welcomingName = true;
+    bgCanvas.pulse();
+
+    const overlay = $("welcome-overlay");
+    const headline = $("welcome-overlay-text");
+    const fill = $("welcome-bar-fill");
+
+    headline.innerHTML = `Welcome <span>${esc(name)}!</span>`;
+    fill.style.transition = "none";
+    fill.style.width = "0%";
+    overlay.classList.remove("hidden", "leaving", "visible");
+
+    requestAnimationFrame(() => {
+      fill.style.transition = "width 0.72s cubic-bezier(0.16, 1, 0.3, 1)";
+      overlay.classList.add("visible");
+      requestAnimationFrame(() => {
+        fill.style.width = "100%";
+      });
+    });
+
+    setTimeout(() => {
+      $("hello-greeting").textContent = `Welcome ${name}!`;
+      $("step-name").classList.add("hidden");
+      $("step-password").classList.remove("hidden");
+      overlay.classList.add("leaving");
+
+      setTimeout(() => {
+        overlay.classList.add("hidden");
+        overlay.classList.remove("visible", "leaving");
+        welcomingName = false;
+        $("input-password").value = "";
+        $("input-password").focus();
+        resolve();
+      }, 340);
+    }, 820);
+  });
+}
+
+/* ==========================================================================
    SMOOTH VIEW & TAB NAVIGATION
    ========================================================================== */
 function showView(name) {
@@ -215,6 +314,7 @@ window.addEventListener("keydown", e => {
    TWO-STEP LOGIN & SESSION FLOW
    ========================================================================== */
 $("btn-next-name").addEventListener("click", async () => {
+  if (welcomingName) return;
   $("login-error").textContent = "";
   const rawName = $("input-name").value.trim();
   if (!rawName) {
@@ -227,14 +327,11 @@ $("btn-next-name").addEventListener("click", async () => {
     return;
   }
   verifiedName = res.name;
-  $("hello-greeting").textContent = `Hello ${verifiedName}!`;
-  $("step-name").classList.add("hidden");
-  $("step-password").classList.remove("hidden");
-  $("input-password").value = "";
-  $("input-password").focus();
+  await playWelcomeNameTransition(verifiedName);
 });
 
 $("btn-back-name").addEventListener("click", () => {
+  if (welcomingName) return;
   $("login-error").textContent = "";
   verifiedName = "";
   $("step-password").classList.add("hidden");
@@ -243,6 +340,7 @@ $("btn-back-name").addEventListener("click", () => {
 });
 
 $("btn-login").addEventListener("click", async () => {
+  if (welcomingName) return;
   $("login-error").textContent = "";
   const pw = $("input-password").value;
   const res = await window.pywebview.api.verify_login(verifiedName || $("input-name").value.trim(), pw);
@@ -252,7 +350,7 @@ $("btn-login").addEventListener("click", async () => {
   }
   const u = res.user;
   const m = res.maintenance || {};
-  $("user-greeting").textContent = `Hello ${u.name}!`;
+  $("user-greeting").textContent = `Welcome ${u.name}!`;
   $("user-badge").textContent = `${u.role || "member"}${u.badge ? " · " + u.badge : ""}`.toUpperCase();
 
   if (m.enabled && !(m.allow_admin_bypass && u.role === "admin")) {
@@ -552,7 +650,7 @@ $("btn-refresh-stats").addEventListener("click", loadStats);
 
 $("btn-save-cfg").addEventListener("click", async () => {
   const mode = $("cfg-bg-mode").value;
-  const density = parseInt($("cfg-bg-density").value, 10) || 54;
+  const density = parseInt($("cfg-bg-density").value, 10) || 115;
   bgCanvas.setMode(mode);
   bgCanvas.setDensity(density);
 
@@ -594,7 +692,7 @@ window.addEventListener("pywebviewready", async () => {
   }
   renderPorts(boot?.servers || []);
   $("login-sync-status").textContent = boot?.sync_message || "Ready to sign in.";
-  if (bootDismissed) {
+  if (bootDismissed && !welcomingName) {
     $("input-name").focus();
   }
 });

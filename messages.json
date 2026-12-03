@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "messages": [
+    {
+      "id": "msg-2026-12-02-01",
+      "target": "ALL",
+      "from": "ALI",
+      "title": "Catalog & Cache Update",
+      "body": "New games were added and cached saves are now backed up under .cache/saves.",
+      "style": "info",
+      "expires_at": "2026-12-31T23:59:59Z",
+      "buttons": [
+        { "label": "Sure", "action": "ack", "variant": "primary" }
+      ]
+    },
+    {
+      "id": "msg-2026-12-02-02",
+      "target": "Alex",
+      "from": "ALI",
+      "title": "Heads Up",
+      "body": "Check the Library tab—your offline save snapshot is ready.",
+      "style": "warn",
+      "buttons": [
+        { "label": "Got it", "action": "ack", "variant": "primary" },
+        { "label": "Later", "action": "dismiss", "variant": "ghost" }
+      ]
+    }
+  ]
+}

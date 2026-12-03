@@ -7,17 +7,16 @@ const bgCanvas = (function initBg() {
   const ripples = [];
   const pts = [];
 
-  function spawn(nearX, nearY) {
+  function spawn() {
     const a = Math.random() * Math.PI * 2;
-    const s = 0.45 + Math.random() * 1.1;
-    const hasPos = typeof nearX === "number" && typeof nearY === "number";
+    const s = 0.45 + Math.random() * 1.05;
     return {
-      x: hasPos ? nearX + (Math.random() - 0.5) * 36 : Math.random() * w,
-      y: hasPos ? nearY + (Math.random() - 0.5) * 36 : Math.random() * h,
+      x: Math.random() * w,
+      y: Math.random() * h,
       vx: Math.cos(a) * s,
       vy: Math.sin(a) * s,
-      r: 1.5 + Math.random() * 2.4,
-      accent: Math.random() < 0.28 ? "gold" : (Math.random() < 0.82 ? "crimson" : "emerald")
+      r: 1.5 + Math.random() * 2.2,
+      crimson: Math.random() < 0.85
     };
   }
 
@@ -56,27 +55,14 @@ const bgCanvas = (function initBg() {
     pointer.vx *= 0.85;
     pointer.vy *= 0.85;
 
-    // Cursor wake aura
-    if (pointer.active) {
-      const grad = ctx.createRadialGradient(pointer.x, pointer.y, 4, pointer.x, pointer.y, 195);
-      grad.addColorStop(0, "rgba(225, 29, 72, 0.16)");
-      grad.addColorStop(0.55, "rgba(234, 179, 8, 0.06)");
-      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(pointer.x, pointer.y, 195, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Expanding click shockwaves
     for (let k = ripples.length - 1; k >= 0; k--) {
       const rp = ripples[k];
       rp.r += 5.5;
       rp.alpha *= 0.94;
       ctx.beginPath();
       ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(234, 179, 8, ${rp.alpha * 0.45})`;
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = `rgba(255, 0, 34, ${rp.alpha * 0.45})`;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
       if (rp.alpha < 0.02) ripples.splice(k, 1);
     }
@@ -87,34 +73,22 @@ const bgCanvas = (function initBg() {
         const dx = pointer.x - p.x;
         const dy = pointer.y - p.y;
         const d = Math.hypot(dx, dy);
-        const radius = 225;
+        const radius = 220;
         if (d < radius && d > 1) {
-          const strength = Math.pow(1 - d / radius, 1.35) * 0.34;
+          const strength = Math.pow(1 - d / radius, 1.35) * 0.32;
           const nx = dx / d;
           const ny = dy / d;
           if (mode === "attract") {
-            p.vx += nx * strength - ny * strength * 0.45 + pointer.vx * 0.02;
-            p.vy += ny * strength + nx * strength * 0.45 + pointer.vy * 0.02;
+            p.vx += nx * strength - ny * strength * 0.4;
+            p.vy += ny * strength + nx * strength * 0.4;
           } else if (mode === "pulse") {
-            const wave = Math.sin(d * 0.045 - t * 6.5) * strength * 1.4;
-            p.vx += nx * wave + pointer.vx * 0.025;
-            p.vy += ny * wave + pointer.vy * 0.025;
+            const wave = Math.sin(d * 0.045 - t * 6.5) * strength * 1.3;
+            p.vx += nx * wave;
+            p.vy += ny * wave;
           } else {
-            p.vx -= nx * strength * 1.35 - pointer.vx * 0.03;
-            p.vy -= ny * strength * 1.35 - pointer.vy * 0.03;
+            p.vx -= nx * strength * 1.3;
+            p.vy -= ny * strength * 1.3;
           }
-        }
-      }
-
-      // Ripple push
-      for (let k = 0; k < ripples.length; k++) {
-        const rp = ripples[k];
-        const rx = p.x - rp.x;
-        const ry = p.y - rp.y;
-        const rd = Math.hypot(rx, ry);
-        if (rd > 1 && Math.abs(rd - rp.r) < 36) {
-          p.vx += (rx / rd) * 0.45 * rp.alpha;
-          p.vy += (ry / rd) * 0.45 * rp.alpha;
         }
       }
 
@@ -124,24 +98,19 @@ const bgCanvas = (function initBg() {
       p.y = (p.y + p.vy + h) % h;
 
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r + pulseBoost * 0.45, 0, Math.PI * 2);
-      ctx.fillStyle = p.accent === "gold"
-        ? "rgba(234, 179, 8, 0.72)"
-        : (p.accent === "emerald" ? "rgba(52, 211, 153, 0.58)" : "rgba(244, 63, 94, 0.68)");
+      ctx.arc(p.x, p.y, p.r + pulseBoost * 0.4, 0, Math.PI * 2);
+      ctx.fillStyle = p.crimson ? "rgba(255, 0, 34, 0.72)" : "rgba(255, 51, 85, 0.65)";
       ctx.fill();
 
       for (let j = i + 1; j < pts.length; j++) {
         const q = pts[j];
         const dist = Math.hypot(p.x - q.x, p.y - q.y);
-        if (dist < 135) {
-          const factor = 1 - dist / 135;
+        if (dist < 130) {
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(q.x, q.y);
-          ctx.strokeStyle = (p.accent === "gold" || q.accent === "gold")
-            ? `rgba(234, 179, 8, ${factor * 0.18})`
-            : `rgba(244, 63, 94, ${factor * 0.16})`;
-          ctx.lineWidth = 1.1;
+          ctx.strokeStyle = `rgba(255, 0, 34, ${(1 - dist / 130) * 0.16})`;
+          ctx.lineWidth = 1;
           ctx.stroke();
         }
       }
@@ -161,9 +130,12 @@ const bgCanvas = (function initBg() {
 let allGames = [];
 let featuredGames = [];
 let verifiedName = "";
+let sessionUser = null;
 let toastTimer = null;
 let bootDismissed = false;
 let welcomingName = false;
+const messageQueue = [];
+let modalActive = false;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({
@@ -172,26 +144,133 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({
 
 function toast(msg) {
   const el = $("toast");
+  if (!el) return;
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
 }
 
 /* ==========================================================================
-   STARTUP CONSOLE SPLASH SEQUENCE
+   MODAL SYSTEM (CUSTOM POP-UP BUTTONS, LAUNCH MODE, INSTRUCTIONS)
+   ========================================================================== */
+function openModal({ kicker = "CODEX-RETURNS", title = "", body = "", code = "", buttons = [] }) {
+  return new Promise(resolve => {
+    modalActive = true;
+    $("modal-kicker").textContent = kicker;
+    $("modal-title").textContent = title;
+    $("modal-body").textContent = body;
+
+    const codeEl = $("modal-code");
+    if (code) {
+      codeEl.textContent = code;
+      codeEl.classList.remove("hidden");
+    } else {
+      codeEl.textContent = "";
+      codeEl.classList.add("hidden");
+    }
+
+    const actionsEl = $("modal-actions");
+    actionsEl.innerHTML = "";
+    const resolvedButtons = (Array.isArray(buttons) && buttons.length)
+      ? buttons
+      : [{ label: "Sure", variant: "primary" }];
+
+    resolvedButtons.forEach((btn, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = btn.label || "Sure";
+      b.className = (btn.variant === "ghost" || (idx > 0 && !btn.variant))
+        ? "btn-ghost compact"
+        : "btn-primary compact";
+      b.addEventListener("click", () => {
+        $("modal-backdrop").classList.add("hidden");
+        modalActive = false;
+        resolve(btn.label || "Sure");
+        drainMessageQueue();
+      });
+      actionsEl.appendChild(b);
+    });
+
+    $("modal-backdrop").classList.remove("hidden");
+  });
+}
+
+function drainMessageQueue() {
+  if (modalActive || !messageQueue.length) return;
+  const next = messageQueue.shift();
+  openModal({
+    kicker: `MESSAGE FROM ${String(next.from || "ADMIN").toUpperCase()}`,
+    title: next.title || "Notice",
+    body: next.body || "",
+    buttons: next.buttons || [{ label: "Sure", variant: "primary" }]
+  });
+}
+
+window.onRemoteMessage = function(msg) {
+  if (!msg) return;
+  messageQueue.push(msg);
+  drainMessageQueue();
+};
+
+function chooseRunModeModal(gameLabel, allowBrowser = true) {
+  if (!allowBrowser) return Promise.resolve("app");
+  return new Promise(resolve => {
+    modalActive = true;
+    $("modal-kicker").textContent = "LAUNCH TARGET";
+    $("modal-title").textContent = `How do you want to run ${gameLabel}?`;
+    $("modal-body").textContent = "Choose 'Run as App' for a pop-out window, or 'Run in Browser' to copy the localhost URL and paste it in your browser.";
+    $("modal-code").classList.add("hidden");
+
+    const actionsEl = $("modal-actions");
+    actionsEl.innerHTML = "";
+
+    const btnApp = document.createElement("button");
+    btnApp.type = "button";
+    btnApp.className = "btn-primary compact";
+    btnApp.textContent = "Run as App";
+
+    const btnBrowser = document.createElement("button");
+    btnBrowser.type = "button";
+    btnBrowser.className = "btn-ghost compact";
+    btnBrowser.textContent = "Run in Browser";
+
+    const btnCancel = document.createElement("button");
+    btnCancel.type = "button";
+    btnCancel.className = "btn-ghost compact";
+    btnCancel.textContent = "Cancel";
+
+    function done(choice) {
+      $("modal-backdrop").classList.add("hidden");
+      modalActive = false;
+      resolve(choice);
+      drainMessageQueue();
+    }
+
+    btnApp.addEventListener("click", () => done("app"));
+    btnBrowser.addEventListener("click", () => done("browser"));
+    btnCancel.addEventListener("click", () => done(null));
+
+    actionsEl.append(btnApp, btnBrowser, btnCancel);
+    $("modal-backdrop").classList.remove("hidden");
+  });
+}
+
+/* ==========================================================================
+   STARTUP CONSOLE SPLASH & WELCOME TRANSITION
    ========================================================================== */
 function finishBootSplash() {
   if (bootDismissed) return;
   bootDismissed = true;
   const splash = $("boot-splash");
+  if (!splash) return;
   splash.classList.add("fade-out");
   setTimeout(() => {
     splash.classList.add("hidden");
     if (!$("view-login").classList.contains("hidden")) {
       $("input-name").focus();
     }
-  }, 440);
+  }, 420);
 }
 
 function runBootSplash() {
@@ -200,100 +279,83 @@ function runBootSplash() {
   const statusEl = $("boot-status-text");
   const pctEl = $("boot-pct-text");
 
-  const sequence = [
-    { delay: 90, pct: 22, status: "Mounting local cache...", html: '<span class="ok">[  OK  ]</span> Mounted .cache/assets &amp; .cache/games directories' },
-    { delay: 260, pct: 48, status: "Loading crypto engine...", html: '<span class="ok">[  OK  ]</span> Initialized PBKDF2-HMAC-SHA256 session verifier' },
-    { delay: 440, pct: 74, status: "Binding local loopback...", html: '<span class="ok">[  OK  ]</span> Loopback HTTP server pool ready on 127.0.0.1' },
-    { delay: 620, pct: 92, status: "Syncing GitHub assets...", html: '<span class="ok">[  OK  ]</span> Remote asset tree scanner online' },
-    { delay: 800, pct: 100, status: "Ready", html: '<span class="gold">[READY ]</span> Ali\'s Productions Presents CODEX-RETURNS' }
+  const steps = [
+    { delay: 80, pct: 25, status: "Checking local cache...", html: '<span class="ok">[ OK ]</span> Local .cache directory verified' },
+    { delay: 240, pct: 52, status: "Verifying Python packages...", html: '<span class="ok">[ OK ]</span> Runtime dependencies ready' },
+    { delay: 420, pct: 78, status: "Syncing GitHub files...", html: '<span class="ok">[ OK ]</span> Repository asset sync initialized' },
+    { delay: 620, pct: 100, status: "Ready", html: '<span class="ok">[ OK ]</span> CODEX-RETURNS launcher ready' }
   ];
 
   $("boot-splash").addEventListener("click", finishBootSplash, { once: true });
 
-  sequence.forEach(step => {
+  steps.forEach(s => {
     setTimeout(() => {
       if (bootDismissed) return;
-      const row = document.createElement("div");
-      row.className = "console-line";
-      row.innerHTML = step.html;
-      linesEl.appendChild(row);
-      fillEl.style.width = `${step.pct}%`;
-      statusEl.textContent = step.status;
-      pctEl.textContent = `${step.pct}%`;
-    }, step.delay);
+      const div = document.createElement("div");
+      div.className = "console-line";
+      div.innerHTML = s.html;
+      linesEl.appendChild(div);
+      fillEl.style.width = `${s.pct}%`;
+      statusEl.textContent = s.status;
+      pctEl.textContent = `${s.pct}%`;
+    }, s.delay);
   });
 
-  setTimeout(finishBootSplash, 1350);
+  setTimeout(finishBootSplash, 1150);
 }
 
-/* ==========================================================================
-   WELCOME <NAME>! TRANSITION INTO PASSWORD STEP
-   ========================================================================== */
 function playWelcomeNameTransition(name) {
   return new Promise(resolve => {
     welcomingName = true;
     bgCanvas.pulse();
-
     const overlay = $("welcome-overlay");
-    const headline = $("welcome-overlay-text");
-    const fill = $("welcome-bar-fill");
-
-    headline.innerHTML = `Welcome <span>${esc(name)}!</span>`;
-    fill.style.transition = "none";
-    fill.style.width = "0%";
-    overlay.classList.remove("hidden", "leaving", "visible");
-
+    $("welcome-overlay-text").innerHTML = `Welcome <span>${esc(name)}!</span>`;
+    $("welcome-bar-fill").style.width = "0%";
+    overlay.classList.remove("hidden");
     requestAnimationFrame(() => {
-      fill.style.transition = "width 0.72s cubic-bezier(0.16, 1, 0.3, 1)";
-      overlay.classList.add("visible");
-      requestAnimationFrame(() => {
-        fill.style.width = "100%";
-      });
+      $("welcome-bar-fill").style.width = "100%";
     });
 
     setTimeout(() => {
       $("hello-greeting").textContent = `Welcome ${name}!`;
       $("step-name").classList.add("hidden");
       $("step-password").classList.remove("hidden");
-      overlay.classList.add("leaving");
-
-      setTimeout(() => {
-        overlay.classList.add("hidden");
-        overlay.classList.remove("visible", "leaving");
-        welcomingName = false;
-        $("input-password").value = "";
-        $("input-password").focus();
-        resolve();
-      }, 340);
-    }, 820);
+      overlay.classList.add("hidden");
+      welcomingName = false;
+      $("input-password").value = "";
+      $("input-password").focus();
+      resolve();
+    }, 650);
   });
 }
 
 /* ==========================================================================
-   SMOOTH VIEW & TAB NAVIGATION
+   NAVIGATION & AUTH
    ========================================================================== */
 function showView(name) {
   ["login", "maintenance", "app"].forEach(v => {
-    const el = $("view-" + v);
-    if (v === name) {
-      el.classList.remove("hidden");
-    } else {
-      el.classList.add("hidden");
-    }
+    $("view-" + v).classList.toggle("hidden", v !== name);
   });
 }
 
+function applyAdminTabVisibility(user) {
+  const isAdmin = (user?.role || "").toLowerCase() === "admin";
+  document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !isAdmin));
+}
+
 function switchTab(tab) {
+  if (tab === "admin" && (sessionUser?.role || "").toLowerCase() !== "admin") {
+    tab = "home";
+  }
   document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-  document.querySelectorAll(".tab-view").forEach(v => {
-    v.classList.toggle("hidden", v.id !== "tab-" + tab);
-  });
+  document.querySelectorAll(".tab-view").forEach(v => v.classList.toggle("hidden", v.id !== "tab-" + tab));
   bgCanvas.pulse();
   if (tab === "home") renderFeatured();
   if (tab === "games") renderGames();
   if (tab === "library") loadLibrary();
   if (tab === "activity") loadActivity();
   if (tab === "stats") loadStats();
+  if (tab === "admin") loadAdminUsersSummary();
 }
 
 document.querySelectorAll(".nav-tab").forEach(btn => {
@@ -310,9 +372,6 @@ window.addEventListener("keydown", e => {
   }
 });
 
-/* ==========================================================================
-   TWO-STEP LOGIN & SESSION FLOW
-   ========================================================================== */
 $("btn-next-name").addEventListener("click", async () => {
   if (welcomingName) return;
   $("login-error").textContent = "";
@@ -348,21 +407,28 @@ $("btn-login").addEventListener("click", async () => {
     $("login-error").textContent = res?.error || "Login failed.";
     return;
   }
-  const u = res.user;
+  sessionUser = res.user;
+  applyAdminTabVisibility(sessionUser);
   const m = res.maintenance || {};
-  $("user-greeting").textContent = `Welcome ${u.name}!`;
-  $("user-badge").textContent = `${u.role || "member"}${u.badge ? " · " + u.badge : ""}`.toUpperCase();
+  $("user-greeting").textContent = `Welcome ${sessionUser.name}!`;
+  $("user-badge").textContent = `${sessionUser.role || "member"}${sessionUser.badge ? " · " + sessionUser.badge : ""}`.toUpperCase();
 
-  if (m.enabled && !(m.allow_admin_bypass && u.role === "admin")) {
+  if (m.enabled && !(m.allow_admin_bypass && sessionUser.role === "admin")) {
     $("maint-message").textContent = m.message || "Maintenance in progress.";
     $("maint-eta").textContent = m.eta ? `ETA: ${m.eta}` : "";
-    $("btn-bypass-maint").classList.toggle("hidden", u.role !== "admin");
+    $("btn-bypass-maint").classList.toggle("hidden", sessionUser.role !== "admin");
     showView("maintenance");
     return;
   }
+
   showView("app");
   switchTab("home");
   await refreshGames(false);
+
+  if (Array.isArray(res.pending_messages)) {
+    res.pending_messages.forEach(item => messageQueue.push(item));
+    drainMessageQueue();
+  }
 });
 
 $("input-name").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-next-name").click(); });
@@ -376,7 +442,9 @@ $("btn-bypass-maint").addEventListener("click", async () => {
 
 async function signOut() {
   await window.pywebview.api.logout();
+  sessionUser = null;
   verifiedName = "";
+  applyAdminTabVisibility(null);
   $("input-name").value = "";
   $("input-password").value = "";
   $("step-password").classList.add("hidden");
@@ -390,7 +458,7 @@ $("btn-logout").addEventListener("click", signOut);
 $("btn-maint-logout").addEventListener("click", signOut);
 
 /* ==========================================================================
-   PORTS, QUOTES, FEATURED & CATALOG
+   PORTS, QUOTES, CATALOG & LAUNCHING
    ========================================================================== */
 function renderPorts(servers) {
   const bar = $("ports-bar");
@@ -431,7 +499,7 @@ function pickFeatured(list) {
 function renderFeatured() {
   const grid = $("featured-grid");
   if (!featuredGames.length) {
-    grid.innerHTML = '<p class="muted">Sign in and load the catalog to see featured games.</p>';
+    grid.innerHTML = '<p class="muted">Sign in to load the catalog.</p>';
     return;
   }
   grid.innerHTML = featuredGames.map(g => `
@@ -439,12 +507,14 @@ function renderFeatured() {
       <div>
         <div class="card-top">
           <span class="game-num">#${String(g.number).padStart(2, "0")}</span>
-          ${g.cached ? '<span class="cached-tag">CACHED</span>' : ""}
+          ${g.cached ? '<span class="cached-tag">READY</span>' : ""}
         </div>
         <div class="game-title" style="margin-top:0.35rem;">${esc(g.title || g.name)}</div>
         <div class="muted" style="margin-top:0.2rem;">${g.plays || 0} plays · ${esc(g.playtime_label || "0s")}</div>
       </div>
-      <button type="button" class="btn-primary compact" style="width:100%;" onclick="openGame(${g.number})">Launch</button>
+      <div class="card-actions">
+        <button type="button" class="btn-primary compact" style="flex:1;" onclick="openGame(${g.number})">Launch</button>
+      </div>
     </div>
   `).join("");
 }
@@ -486,13 +556,15 @@ function renderGames() {
         <div>
           <div class="card-top">
             <span class="game-num">#${String(g.number).padStart(2, "0")}</span>
-            ${g.cached ? '<span class="cached-tag">CACHED</span>' : ""}
+            ${g.cached ? '<span class="cached-tag">READY</span>' : ""}
           </div>
           <div class="game-title" style="margin-top:0.35rem;">${esc(g.title || g.name)}</div>
           <div class="muted" style="margin-top:0.2rem;">${g.plays || 0} plays · ${esc(g.playtime_label || "0s")}</div>
-          ${tagsHtml ? `<div class="tags-row" style="margin-top:0.5rem;">${tagsHtml}</div>` : ""}
+          ${tagsHtml ? `<div class="tags-row">${tagsHtml}</div>` : ""}
         </div>
-        <button type="button" class="btn-primary compact" style="width:100%;" onclick="openGame(${g.number})">Launch</button>
+        <div class="card-actions">
+          <button type="button" class="btn-primary compact" style="flex:1;" onclick="openGame(${g.number}, ${Boolean(g.no_browser)})">Launch</button>
+        </div>
       </div>
     `;
   }).join("") || '<p class="muted">No matching games found.</p>';
@@ -501,9 +573,6 @@ function renderGames() {
 $("search-box").addEventListener("input", renderGames);
 $("sort-select").addEventListener("change", renderGames);
 
-/* ==========================================================================
-   GREEN GAME PROGRESS BAR WITH REAL STATS
-   ========================================================================== */
 function setTelemetryBar(percent, stageText, metricsText, fileText) {
   const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
   $("launch-progress-fill").style.width = `${clamped}%`;
@@ -516,62 +585,67 @@ window.updateLaunchProgress = function(p) {
   if (!p) return;
   const pct = typeof p.percent === "number" ? Math.round(p.percent) : 0;
   const gameTag = p.game_name ? `[#${p.game_number} ${p.game_name}] ` : "";
-  const stage = `${gameTag}${p.stage || "Syncing game files..."}`;
-  const fileInfo = p.current_file ? `Active file: ${p.current_file}` : "Verifying SHA-256 manifest...";
-  setTelemetryBar(pct, stage, `${pct}%`, fileInfo);
+  setTelemetryBar(pct, `${gameTag}${p.stage || "Syncing..."}`, `${pct}%`, p.current_file || "Updating...");
 };
 
-async function openGame(num) {
-  switchTab("games");
-  const target = allGames.find(g => Number(g.number) === Number(num));
-  const fileCount = target?.files?.length || 0;
-  const totalBytes = (target?.files || []).reduce((acc, f) => acc + (Number(f.size) || 0), 0);
-  const sizeLabel = totalBytes > 0 ? `${(totalBytes / (1024 * 1024)).toFixed(2)} MB` : "streaming";
-
-  setTelemetryBar(
-    8,
-    `Preparing #${num} ${target?.title || target?.name || ""}...`,
-    "8%",
-    `Inspecting ${fileCount} file(s) · Package size: ${sizeLabel}`
-  );
-
-  const res = await window.pywebview.api.launch_game_by_number(num, false);
+async function handleLaunchResult(res) {
   renderPorts(res?.servers || []);
   if (!res || !res.ok) {
-    setTelemetryBar(0, `Error: ${res?.error || "Unable to launch game."}`, "ERR", "Launch aborted");
+    setTelemetryBar(0, `Error: ${res?.error || "Unable to launch."}`, "ERR", "Launch stopped");
+    if (res?.java_instructions) {
+      await openModal({
+        kicker: "JAVA REQUIRED FOR MINECRAFT",
+        title: "Install Java via Windows Software Center",
+        body: res.java_instructions,
+        buttons: [{ label: "Sure", variant: "primary" }]
+      });
+    } else {
+      toast(res?.error || "Launch failed");
+    }
     return;
   }
 
-  setTelemetryBar(
-    100,
-    `Running #${res.number} ${res.name} on 127.0.0.1:${res.port}`,
-    "100% READY",
-    `${fileCount} file(s) verified · ${sizeLabel} · URL ${res.url}`
-  );
-  toast(`Launched #${res.number} ${res.name}`);
+  if (res.mode === "browser" && res.url) {
+    setTelemetryBar(100, `Local server ready on ${res.url}`, "BROWSER", res.url);
+    await openModal({
+      kicker: "BROWSER LINK READY",
+      title: `Open ${res.name} in Your Browser`,
+      body: res.instructions || `1. Open your browser.\n2. Click the search/address bar.\n3. Press Ctrl+V to paste:\n${res.url}\n4. Press Enter.`,
+      code: res.url,
+      buttons: [{ label: "Sure", variant: "primary" }]
+    });
+  } else {
+    setTelemetryBar(100, `Running ${res.name}`, "100%", res.url || "Desktop app window");
+    toast(`Launched ${res.name}`);
+  }
   await refreshGames(false);
 }
 
+async function openGame(num, noBrowser = false) {
+  switchTab("games");
+  const target = allGames.find(g => Number(g.number) === Number(num));
+  const label = target?.title || target?.name || `#${num}`;
+  const runMode = await chooseRunModeModal(label, !noBrowser);
+  if (!runMode) return;
+
+  setTelemetryBar(10, `Preparing ${label}...`, "10%", `Mode: ${runMode.toUpperCase()}`);
+  const res = await window.pywebview.api.launch_game_by_number(num, false, runMode, false);
+  await handleLaunchResult(res);
+}
+
 async function refreshGames(force) {
-  if (force) {
-    setTelemetryBar(25, "Syncing catalog tree from GitHub...", "SYNC", "Fetching repository file index...");
-  }
-  const res = await window.pywebview.api.get_games_list(Boolean(force));
+  if (force) setTelemetryBar(25, "Scanning GitHub game files...", "SYNC", "Fetching index...");
+  const res = await window.pywebview.api.get_games_list(Boolean(force), false);
   renderPorts(res?.servers || []);
   if (res && res.ok) {
     allGames = res.games || [];
     if (!featuredGames.length || force) featuredGames = pickFeatured(allGames);
     const cachedCount = allGames.filter(g => g.cached).length;
-    setTelemetryBar(
-      100,
-      `Catalog ready — ${allGames.length} games available (${cachedCount} cached locally).`,
-      `${cachedCount}/${allGames.length} CACHED`,
-      "Select any game below to verify cache or stream"
-    );
+    setTelemetryBar(100, `${allGames.length} games available (${cachedCount} ready)`, `${cachedCount}/${allGames.length}`, "Save snapshots backed up in .cache/saves");
     renderFeatured();
     renderGames();
   } else {
-    setTelemetryBar(0, res?.error || "Could not load games.", "OFFLINE", "Check network or repository URL");
+    setTelemetryBar(0, res?.error || "Could not load games.", "OFFLINE", "Check connection or cache");
   }
 }
 
@@ -579,11 +653,11 @@ $("btn-refresh-games").addEventListener("click", () => refreshGames(true));
 $("btn-random-game").addEventListener("click", () => {
   if (!allGames.length) return;
   const pick = allGames[Math.floor(Math.random() * allGames.length)];
-  openGame(pick.number);
+  openGame(pick.number, Boolean(pick.no_browser));
 });
 
 /* ==========================================================================
-   LIBRARY, ACTIVITY, STATS & SETTINGS
+   OFFLINE LIBRARY, ACTIVITY, STATS & SETTINGS
    ========================================================================== */
 async function loadLibrary() {
   const res = await window.pywebview.api.get_library_details();
@@ -595,9 +669,20 @@ async function loadLibrary() {
         <div class="game-title">${esc(it.name)}</div>
         <div class="muted" style="margin-top:0.25rem;">${esc(it.size_label)} · ${it.file_count} files</div>
       </div>
-      <button type="button" class="btn-ghost compact" onclick="removeCached('${esc(it.name)}')">Remove</button>
+      <div class="card-actions">
+        <button type="button" class="btn-primary compact" style="flex:1;" onclick="launchOffline('${esc(it.name)}', 'app')">Play Offline</button>
+        <button type="button" class="btn-ghost compact" onclick="launchOffline('${esc(it.name)}', 'browser')">Browser</button>
+        <button type="button" class="btn-ghost compact" onclick="removeCached('${esc(it.name)}')">Remove</button>
+      </div>
     </div>
   `).join("") || '<p class="muted">No cached games on disk.</p>';
+}
+
+async function launchOffline(name, mode) {
+  switchTab("games");
+  setTelemetryBar(20, `Launching ${name} offline...`, "OFFLINE", "Loading local files");
+  const res = await window.pywebview.api.launch_cached_game_offline(name, mode);
+  await handleLaunchResult(res);
 }
 
 async function removeCached(name) {
@@ -609,7 +694,7 @@ async function removeCached(name) {
 
 $("btn-clear-cache").addEventListener("click", async () => {
   await window.pywebview.api.clear_all_game_cache();
-  toast("Cleared all cached games");
+  toast("Cleared cached games");
   await loadLibrary();
   await refreshGames(false);
 });
@@ -658,6 +743,8 @@ $("btn-save-cfg").addEventListener("click", async () => {
     assets_repo_url: $("cfg-assets-repo").value.trim(),
     games_repo_url: $("cfg-games-repo").value.trim(),
     max_workers: parseInt($("cfg-workers").value, 10) || 24,
+    bg_interaction_mode: mode,
+    bg_density: density,
     show_boot_overlay: $("cfg-boot-overlay").checked
   });
   if (res && res.ok) {
@@ -667,6 +754,54 @@ $("btn-save-cfg").addEventListener("click", async () => {
   } else {
     toast(res?.error || "Failed to save settings");
   }
+});
+
+/* ==========================================================================
+   ADMIN CONTROLS (POP-UP MESSAGE GENERATOR + USER MANAGER)
+   ========================================================================== */
+$("btn-gen-msg").addEventListener("click", async () => {
+  const target = $("msg-target").value.trim() || "ALL";
+  const title = $("msg-title").value.trim() || "Notice";
+  const body = $("msg-body").value.trim();
+  const btns = ($("msg-buttons").value || "Sure").split(",").map(x => x.trim()).filter(Boolean);
+
+  const res = await window.pywebview.api.admin_build_message_snippet(target, title, body, btns);
+  if (!res || !res.ok) {
+    toast(res?.error || "Could not generate message code");
+    return;
+  }
+  $("msg-output").value = res.snippet;
+  toast("Copied message JSON snippet to clipboard — paste into messages.json");
+});
+
+function loadAdminUsersSummary() {
+  const listEl = $("adm-users-list");
+  if (!listEl) return;
+  if (!allGames.length && !$("users-b64-output").value) {
+    listEl.textContent = "Add or update a user below to preserve existing users and generate a fresh users.b64 block.";
+  }
+}
+
+$("btn-save-user").addEventListener("click", async () => {
+  const name = $("adm-user-name").value.trim();
+  const pw = $("adm-user-pw").value;
+  const role = $("adm-user-role").value;
+  const badge = $("adm-user-badge").value.trim();
+
+  const res = await window.pywebview.api.admin_upsert_user_b64(name, pw, role, badge, false);
+  if (!res || !res.ok) {
+    toast(res?.error || "Failed to update user");
+    return;
+  }
+  $("users-b64-output").value = res.users_b64 || "";
+  $("adm-users-list").textContent = `Users (${(res.users || []).length}): ${(res.users || []).map(u => `${u.name} [${u.role}]`).join(", ")}`;
+  $("adm-user-pw").value = "";
+  toast("Updated users & copied users.b64 to clipboard");
+});
+
+$("btn-reload-users").addEventListener("click", async () => {
+  await window.pywebview.api.sync_assets(false);
+  toast("Reloaded cached asset data");
 });
 
 /* ==========================================================================
@@ -683,7 +818,11 @@ window.addEventListener("pywebviewready", async () => {
     $("cfg-assets-repo").value = boot.config.assets_repo_url || "";
     $("cfg-games-repo").value = boot.config.games_repo_url || "";
     $("cfg-workers").value = boot.config.max_workers || 24;
+    $("cfg-bg-mode").value = boot.config.bg_interaction_mode || "repel";
+    $("cfg-bg-density").value = boot.config.bg_density || 115;
     $("cfg-boot-overlay").checked = boot.config.show_boot_overlay !== false;
+    bgCanvas.setMode(boot.config.bg_interaction_mode || "repel");
+    bgCanvas.setDensity(boot.config.bg_density || 115);
   }
   if (boot && boot.quote) applyQuote(boot.quote);
   if (boot && boot.announcement) {

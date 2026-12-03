@@ -1,4 +1,8 @@
 {
+  "show_boot_overlay": true,
+  "bg_interaction_mode": "repel",
+  "bg_density": 115,
+  "message_poll_interval_sec": 60,
   "quotes": [
     {
       "text": "It is fine to get hurt\nwounds always heal\nanyways, chicks dig scars.",

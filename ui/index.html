@@ -6,7 +6,7 @@
 <title>Ali's Productions Presents CODEX-RETURNS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=JetBrains+Mono:wght@400;500;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -22,7 +22,7 @@
         <span class="dot gold"></span>
         <span class="dot green"></span>
       </div>
-      <span class="console-title">CODEX-RETURNS // BOOT KERNEL v2.5</span>
+      <span class="console-title">CODEX-RETURNS // BOOT KERNEL</span>
       <span class="console-hint">CLICK TO SKIP</span>
     </div>
     <div class="console-body" id="console-lines"></div>
@@ -43,7 +43,7 @@
   <div class="welcome-stage">
     <div class="welcome-kicker">IDENTITY VERIFIED</div>
     <div class="welcome-headline" id="welcome-overlay-text">Welcome!</div>
-    <div class="welcome-sub">Preparing password prompt...</div>
+    <div class="welcome-sub">Preparing session...</div>
     <div class="welcome-bar-track">
       <div class="welcome-bar-fill" id="welcome-bar-fill"></div>
     </div>
@@ -55,11 +55,11 @@
   <div class="auth-card">
     <div class="auth-top">
       <span class="status-pill"><span class="pulse-dot"></span>SYS.AUTH // LOCKED</span>
-      <span class="muted-tag">INVITE ONLY</span>
+      <span class="muted-tag">CODEX-RETURNS</span>
     </div>
     <div class="presenter">Ali's Productions Presents</div>
     <h1 class="brand-hero">CODEX-RETURNS</h1>
-    <p class="auth-sub" id="login-sync-status">Syncing assets from GitHub...</p>
+    <p class="auth-sub" id="login-sync-status">Checking repository updates...</p>
 
     <div id="step-name" class="step-pane active-step">
       <label class="field-label" for="input-name">Registered Name</label>
@@ -110,6 +110,7 @@
       <button type="button" class="nav-tab" data-tab="activity">Activity</button>
       <button type="button" class="nav-tab" data-tab="stats">Stats</button>
       <button type="button" class="nav-tab" data-tab="settings">Settings</button>
+      <button type="button" class="nav-tab admin-only hidden" data-tab="admin">Admin</button>
     </nav>
 
     <div class="session-controls">
@@ -177,7 +178,6 @@
           </select>
         </div>
 
-        <!-- Green Game Launch & Download Telemetry Bar -->
         <div class="launch-telemetry" id="launch-telemetry">
           <div class="telemetry-top">
             <span class="telemetry-stage" id="launch-stage">Ready — select any game to verify cache or stream.</span>
@@ -186,23 +186,24 @@
           <div class="green-bar-track">
             <div class="green-bar-fill" id="launch-progress-fill" style="width: 0%;"></div>
           </div>
-          <div class="telemetry-sub" id="launch-file-info">Idle · Local cache verified</div>
+          <div class="telemetry-sub" id="launch-file-info">Idle · Local cache &amp; save snapshots ready</div>
         </div>
 
         <div class="cards-grid" id="games-grid"></div>
       </div>
     </section>
 
-    <!-- LIBRARY -->
+    <!-- OFFLINE LIBRARY -->
     <section id="tab-library" class="tab-view hidden">
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">Cached <span>Library</span></h2>
+          <h2 class="panel-title">Offline <span>Library</span></h2>
           <div class="btn-group">
             <span class="meta-pill" id="lib-summary">0 CACHED | 0 B</span>
             <button type="button" class="btn-ghost compact" id="btn-clear-cache">Clear Cache</button>
           </div>
         </div>
+        <p class="muted" style="margin-bottom:0.85rem;">Cached games can launch directly from local storage without internet access.</p>
         <div class="cards-grid" id="library-grid"></div>
       </div>
     </section>
@@ -279,13 +280,86 @@
             <label class="field-label">Game Boot Overlay</label>
             <label class="check-row">
               <input type="checkbox" id="cfg-boot-overlay" />
-              <span>Show CodeX-Returns boot screen on launched games</span>
+              <span>Show CODEX-RETURNS boot screen on launched games</span>
             </label>
           </div>
         </div>
       </div>
     </section>
+
+    <!-- ADMIN -->
+    <section id="tab-admin" class="tab-view hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Admin <span>Pop-Up Message Builder</span></h2>
+        </div>
+        <div class="settings-grid">
+          <div class="field-group">
+            <label class="field-label" for="msg-target">Target User or ALL</label>
+            <input class="field-input" id="msg-target" type="text" value="ALL" placeholder="ALL or exact username" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="msg-title">Pop-Up Title</label>
+            <input class="field-input" id="msg-title" type="text" placeholder="Notice from Admin" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="msg-buttons">Button Labels (comma-separated)</label>
+            <input class="field-input" id="msg-buttons" type="text" value="Sure" placeholder="e.g. Sure or Got it, Later" />
+          </div>
+        </div>
+        <div class="field-group" style="margin-top:0.85rem;">
+          <label class="field-label" for="msg-body">Message Body</label>
+          <textarea class="field-input" id="msg-body" rows="3" placeholder="Type message to display on target user's screen..."></textarea>
+        </div>
+        <button type="button" class="btn-primary compact" id="btn-gen-msg" style="margin-top:0.85rem;">Next (Generate messages.json Entry)</button>
+        <textarea class="field-input code-box" id="msg-output" rows="8" readonly style="margin-top:0.85rem;"></textarea>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Admin <span>User Manager (Preserves Existing Users)</span></h2>
+        </div>
+        <div class="settings-grid">
+          <div class="field-group">
+            <label class="field-label" for="adm-user-name">User Name</label>
+            <input class="field-input" id="adm-user-name" type="text" placeholder="Username" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="adm-user-pw">Password (leave blank to keep existing)</label>
+            <input class="field-input" id="adm-user-pw" type="password" placeholder="New or unchanged password" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="adm-user-role">Role</label>
+            <select class="field-select" id="adm-user-role">
+              <option value="member">member</option>
+              <option value="admin">admin</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="adm-user-badge">Badge</label>
+            <input class="field-input" id="adm-user-badge" type="text" placeholder="e.g. FOUNDER" />
+          </div>
+        </div>
+        <div class="btn-group" style="margin-top:0.85rem;">
+          <button type="button" class="btn-primary compact" id="btn-save-user">Save User &amp; Build users.b64</button>
+          <button type="button" class="btn-ghost compact" id="btn-reload-users">Reload Users from Cache</button>
+        </div>
+        <div id="adm-users-list" class="muted" style="margin-top:0.85rem;"></div>
+        <textarea class="field-input code-box" id="users-b64-output" rows="5" readonly style="margin-top:0.75rem;"></textarea>
+      </div>
+    </section>
   </main>
+</div>
+
+<!-- Modal Dialog (Remote Pop-Up Messages, Run Mode Picker, Browser & Java Instructions) -->
+<div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-kicker" id="modal-kicker">CODEX-RETURNS</div>
+    <h3 class="modal-title" id="modal-title"></h3>
+    <p class="modal-body" id="modal-body"></p>
+    <pre class="modal-code hidden" id="modal-code"></pre>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>

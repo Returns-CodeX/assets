@@ -1,9 +1,9 @@
 {
   "maintenance": {
     "enabled": false,
-    "message": "CODEX-RETURNS is undergoing scheduled maintenance.",
-    "eta": "Back shortly",
+    "message": "Scheduled maintenance",
+    "eta": "2025-01-15T20:00:00Z",
     "allow_admin_bypass": true
   },
-  "announcement": "Welcome to CODEX-RETURNS — made by Ali"
+  "announcement": "Welcome to CODEX-RETURNS v2!"
 }
